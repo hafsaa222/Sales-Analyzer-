@@ -10,57 +10,116 @@ import seaborn as sns
 from groq import Groq
 
 # -------------------------------------------------------------
-# STEP 1: Page setup + custom theme (blue / black / white)
+# STEP 1: Page setup + professional theme (grey background, animations)
 # -------------------------------------------------------------
-st.set_page_config(page_title="AI Data Analyst Dashboard", layout="wide")
+st.set_page_config(page_title="AI Data Analyst Dashboard", layout="wide", page_icon="📊")
 
 st.markdown(
     """
     <style>
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
     .stApp {
+        background-color: #f2f3f5;
+        color: #1c1c1e;
+    }
+
+    /* Animated gradient header */
+    .hero-banner {
+        background: linear-gradient(120deg, #2b2d42, #3a506b, #5bc0be, #3a506b, #2b2d42);
+        background-size: 300% 300%;
+        animation: gradientShift 12s ease infinite;
+        padding: 28px 24px;
+        border-radius: 14px;
+        margin-bottom: 22px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+        animation-name: gradientShift;
+    }
+    .hero-banner h1 {
+        color: #ffffff !important;
+        margin: 0;
+        font-size: 2rem;
+    }
+    .hero-banner p {
+        color: #e0e0e0;
+        margin: 6px 0 0 0;
+    }
+
+    /* Section cards */
+    .section-card {
         background-color: #ffffff;
-        color: #0a0a0a;
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        animation: fadeIn 0.6s ease-in-out;
+        border-left: 5px solid #5bc0be;
     }
-    h1, h2, h3 {
-        color: #0b3d91;
+
+    h2, h3 {
+        color: #2b2d42;
     }
+
     section[data-testid="stSidebar"] {
-        background-color: #0b3d91;
+        background-color: #2b2d42;
     }
     section[data-testid="stSidebar"] * {
         color: #ffffff !important;
     }
+
     .stButton>button {
-        background-color: #0b3d91;
+        background: linear-gradient(90deg, #3a506b, #5bc0be);
         color: #ffffff;
-        border-radius: 6px;
+        border-radius: 8px;
         border: none;
+        padding: 0.5em 1.4em;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .stButton>button:hover {
-        background-color: #072a66;
-        color: #ffffff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    div[data-testid="stMetric"] {
+        background-color: #ffffff;
+        border-radius: 10px;
+        padding: 10px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     }
     </style>
+
+    <div class="hero-banner">
+        <h1>📊 AI Data Analyst Dashboard</h1>
+        <p>Upload any CSV — it gets auto-cleaned, visualized, and explained by AI in seconds.</p>
+    </div>
     """,
     unsafe_allow_html=True,
 )
 
-# A small, consistent chart size so graphs don't look oversized on screen
-CHART_SIZE = (4, 2.5)
+# A small, consistent chart size so graphs stay compact
+CHART_SIZE = (4, 2.6)
 sns.set_style("whitegrid")
 plt.rcParams["axes.titlesize"] = 10
 plt.rcParams["axes.labelsize"] = 8
 plt.rcParams["xtick.labelsize"] = 7
 plt.rcParams["ytick.labelsize"] = 7
+plt.rcParams["figure.facecolor"] = "#ffffff"
+plt.rcParams["axes.facecolor"] = "#ffffff"
 
-st.title("📊 AI Data Analyst Dashboard")
-st.write("Upload any CSV — this app will clean it, generate charts, and give you AI insights.")
+PALETTE = ["#3a506b", "#5bc0be", "#1c2541", "#6fffe9", "#0b132b"]
 
 # -------------------------------------------------------------
-# STEP 2: Sidebar inputs (API key + file upload)
+# STEP 2: Sidebar - file upload ONLY (no API key here)
 # -------------------------------------------------------------
-st.sidebar.header("Settings")
-groq_api_key = st.sidebar.text_input("Enter your Groq API key", type="password")
+st.sidebar.header("Upload")
 uploaded_file = st.sidebar.file_uploader("Upload CSV file", type=["csv"])
 
 if uploaded_file is None:
@@ -71,16 +130,17 @@ if uploaded_file is None:
 # STEP 3: Load data
 # -------------------------------------------------------------
 df = pd.read_csv(uploaded_file, encoding="latin1")
+
+st.markdown('<div class="section-card">', unsafe_allow_html=True)
 st.subheader("1. Raw Data Preview")
 st.dataframe(df.head(), use_container_width=True)
+st.markdown('</div>', unsafe_allow_html=True)
 
 original_shape = df.shape
 
 # -------------------------------------------------------------
 # STEP 4: Auto-clean the data
 # -------------------------------------------------------------
-st.subheader("2. Auto-Cleaning Report")
-
 missing_before = df.isnull().sum().sum()
 df = df.drop_duplicates()
 
@@ -93,9 +153,12 @@ for col in df.columns:
             if not mode_val.empty:
                 df[col] = df[col].fillna(mode_val[0])
 
+st.markdown('<div class="section-card">', unsafe_allow_html=True)
+st.subheader("2. Auto-Cleaning Report")
 col1, col2 = st.columns(2)
 col1.metric("Rows after cleaning", f"{df.shape[0]}", f"{df.shape[0] - original_shape[0]}")
 col2.metric("Missing values filled", f"{missing_before}")
+st.markdown('</div>', unsafe_allow_html=True)
 
 # -------------------------------------------------------------
 # STEP 5: Auto-detect column types
@@ -124,57 +187,78 @@ with st.expander("See detected column types"):
 # -------------------------------------------------------------
 # STEP 6: Summary statistics
 # -------------------------------------------------------------
+st.markdown('<div class="section-card">', unsafe_allow_html=True)
 st.subheader("3. Summary Statistics")
 if numeric_cols:
     st.dataframe(df[numeric_cols].describe(), use_container_width=True)
 else:
     st.write("No numeric columns found to summarize.")
+st.markdown('</div>', unsafe_allow_html=True)
 
 # -------------------------------------------------------------
-# STEP 7: Auto-generate charts (small size, blue theme, grid layout)
+# STEP 7: Auto-generate charts
+# Bar charts stay the main focus; pie charts and a trend line are added;
+# the correlation heatmap has been removed per request.
 # -------------------------------------------------------------
+st.markdown('<div class="section-card">', unsafe_allow_html=True)
 st.subheader("4. Auto-Generated Charts")
 
-BLUE = "#0b3d91"
+# --- Bar charts for numeric columns (top values as bars) ---
+if numeric_cols:
+    st.markdown("**Numeric Overview (Bar Charts)**")
+    bar_num_cols = numeric_cols[:4]
+    for i in range(0, len(bar_num_cols), 2):
+        row = st.columns(2)
+        for j, col in enumerate(bar_num_cols[i:i + 2]):
+            fig, ax = plt.subplots(figsize=CHART_SIZE)
+            sns.histplot(df[col], kde=False, ax=ax, color=PALETTE[0])
+            ax.set_title(f"Distribution of {col}")
+            row[j].pyplot(fig, use_container_width=False)
 
-# Histograms for up to 3 numeric columns, 2 per row
-hist_cols = numeric_cols[:3]
-for i in range(0, len(hist_cols), 2):
-    row = st.columns(2)
-    for j, col in enumerate(hist_cols[i:i + 2]):
-        fig, ax = plt.subplots(figsize=CHART_SIZE)
-        sns.histplot(df[col], kde=True, ax=ax, color=BLUE)
-        ax.set_title(f"Distribution of {col}")
-        row[j].pyplot(fig, use_container_width=False)
+# --- Bar charts for categorical columns ---
+if categorical_cols:
+    st.markdown("**Category Breakdown (Bar Charts)**")
+    bar_cat_cols = categorical_cols[:4]
+    for i in range(0, len(bar_cat_cols), 2):
+        row = st.columns(2)
+        for j, col in enumerate(bar_cat_cols[i:i + 2]):
+            fig, ax = plt.subplots(figsize=CHART_SIZE)
+            df[col].value_counts().head(10).plot(kind="bar", ax=ax, color=PALETTE[1])
+            ax.set_title(f"Top categories in {col}")
+            row[j].pyplot(fig, use_container_width=False)
 
-# Bar charts for up to 3 categorical columns, 2 per row
-bar_cols = categorical_cols[:3]
-for i in range(0, len(bar_cols), 2):
-    row = st.columns(2)
-    for j, col in enumerate(bar_cols[i:i + 2]):
-        fig, ax = plt.subplots(figsize=CHART_SIZE)
-        df[col].value_counts().head(10).plot(kind="bar", ax=ax, color=BLUE)
-        ax.set_title(f"Top categories in {col}")
-        row[j].pyplot(fig, use_container_width=False)
+# --- Pie charts for up to 2 categorical columns ---
+if categorical_cols:
+    st.markdown("**Share Breakdown (Pie Charts)**")
+    pie_cols = categorical_cols[:2]
+    for i in range(0, len(pie_cols), 2):
+        row = st.columns(2)
+        for j, col in enumerate(pie_cols[i:i + 2]):
+            counts = df[col].value_counts().head(6)
+            fig, ax = plt.subplots(figsize=CHART_SIZE)
+            ax.pie(
+                counts.values,
+                labels=counts.index,
+                autopct="%1.0f%%",
+                colors=PALETTE,
+                textprops={"fontsize": 7},
+            )
+            ax.set_title(f"{col} share")
+            row[j].pyplot(fig, use_container_width=False)
 
-# Trend line + correlation heatmap side by side
+# --- Trend line (if date + numeric columns exist) ---
 trend = None
-trend_col, corr_col = st.columns(2)
-
 if date_cols and numeric_cols:
+    st.markdown("**Trend Over Time (Line Chart)**")
     date_col = date_cols[0]
     num_col = numeric_cols[0]
     trend = df.groupby(df[date_col].dt.to_period("M"))[num_col].sum()
     fig, ax = plt.subplots(figsize=CHART_SIZE)
-    trend.plot(kind="line", marker="o", ax=ax, color=BLUE)
+    trend.plot(kind="line", marker="o", ax=ax, color=PALETTE[2])
     ax.set_title(f"{num_col} trend over time")
-    trend_col.pyplot(fig, use_container_width=False)
+    st.pyplot(fig, use_container_width=False)
 
-if len(numeric_cols) >= 2:
-    fig, ax = plt.subplots(figsize=CHART_SIZE)
-    sns.heatmap(df[numeric_cols].corr(), annot=True, cmap="Blues", ax=ax, cbar=False, annot_kws={"size": 7})
-    ax.set_title("Correlation Heatmap")
-    corr_col.pyplot(fig, use_container_width=False)
+st.markdown('</div>', unsafe_allow_html=True)
 
 # -------------------------------------------------------------
 # STEP 8: Build a text summary of the data (to send to AI)
@@ -196,12 +280,18 @@ data_summary_text = "\n\n".join(summary_parts)
 
 # -------------------------------------------------------------
 # STEP 9: AI-generated business insights (Groq API)
+# API key is entered here in the main area, not in the sidebar
 # -------------------------------------------------------------
+st.markdown('<div class="section-card">', unsafe_allow_html=True)
 st.subheader("5. AI Business Insights")
+
+with st.expander("⚙️ Connect your Groq API key", expanded=True):
+    groq_api_key = st.text_input("Groq API key", type="password", placeholder="gsk_...")
+    st.caption("Get a free key at console.groq.com — it is used only for this session and never stored.")
 
 if st.button("Generate AI Insights"):
     if not groq_api_key:
-        st.error("Please enter your Groq API key in the sidebar first.")
+        st.error("Please enter your Groq API key above first.")
     else:
         with st.spinner("Generating AI insights..."):
             client = Groq(api_key=groq_api_key)
@@ -226,3 +316,5 @@ Data Summary:
             st.markdown(ai_text)
 else:
     st.info("Click 'Generate AI Insights' above — the AI will read your analysis and generate insights.")
+
+st.markdown('</div>', unsafe_allow_html=True)
