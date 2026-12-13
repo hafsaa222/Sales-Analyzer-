@@ -1,11 +1,7 @@
 # ===================================================================
 # Universal AI Data Analyst Dashboard (Streamlit + Groq)
 # Upload ANY CSV -> auto clean -> auto charts -> AI business insights
-# Beginner-friendly, heavily commented
 # ===================================================================
-
-# ---------- Install first (run in terminal, not here) ----------
-# pip install streamlit pandas matplotlib seaborn groq
 
 import streamlit as st
 import pandas as pd
@@ -17,8 +13,8 @@ from groq import Groq
 # STEP 1: Page setup
 # -------------------------------------------------------------
 st.set_page_config(page_title="AI Data Analyst Dashboard", layout="wide")
-st.title("📊 AI Data Analyst Dashboard")
-st.write("Koi bhi CSV upload karo — ye app khud clean karega, charts banayega, aur AI insights dega.")
+st.title(" AI Data Analyst Dashboard")
+st.write("Upload any CSV — this app will clean it, generate charts, and give you AI insights.")
 
 # -------------------------------------------------------------
 # STEP 2: Sidebar inputs (API key + file upload)
@@ -27,9 +23,8 @@ st.sidebar.header("Settings")
 groq_api_key = st.sidebar.text_input("Enter your Groq API key", type="password")
 uploaded_file = st.sidebar.file_uploader("Upload CSV file", type=["csv"])
 
-# Stop here until a file is uploaded
 if uploaded_file is None:
-    st.info("👈 Sidebar se ek CSV file upload karo shuru karne ke liye.")
+    st.info("Upload a CSV file from the sidebar to get started.")
     st.stop()
 
 # -------------------------------------------------------------
@@ -47,9 +42,8 @@ original_shape = df.shape
 st.subheader("2. Auto-Cleaning Report")
 
 missing_before = df.isnull().sum().sum()
-df = df.drop_duplicates()  # remove duplicate rows
+df = df.drop_duplicates()
 
-# Fill missing values: numeric -> median, text -> mode
 for col in df.columns:
     if df[col].dtype in ["int64", "float64"]:
         df[col] = df[col].fillna(df[col].median())
@@ -67,7 +61,6 @@ st.write(f"Missing values filled: {missing_before}")
 # -------------------------------------------------------------
 numeric_cols = df.select_dtypes(include=["int64", "float64"]).columns.tolist()
 
-# Try to detect date columns automatically (by name or by parsing)
 date_cols = []
 for col in df.columns:
     if "date" in col.lower():
@@ -100,21 +93,19 @@ else:
 # -------------------------------------------------------------
 st.subheader("4. Auto-Generated Charts")
 
-# Histograms for up to 3 numeric columns
 for col in numeric_cols[:3]:
     fig, ax = plt.subplots()
     sns.histplot(df[col], kde=True, ax=ax)
     ax.set_title(f"Distribution of {col}")
     st.pyplot(fig)
 
-# Bar charts for up to 3 categorical columns (top 10 categories each)
 for col in categorical_cols[:3]:
     fig, ax = plt.subplots()
     df[col].value_counts().head(10).plot(kind="bar", ax=ax)
     ax.set_title(f"Top categories in {col}")
     st.pyplot(fig)
 
-# Trend line if a date column + numeric column both exist
+trend = None
 if date_cols and numeric_cols:
     date_col = date_cols[0]
     num_col = numeric_cols[0]
@@ -124,7 +115,6 @@ if date_cols and numeric_cols:
     ax.set_title(f"{num_col} trend over time")
     st.pyplot(fig)
 
-# Correlation heatmap if 2+ numeric columns
 if len(numeric_cols) >= 2:
     fig, ax = plt.subplots()
     sns.heatmap(df[numeric_cols].corr(), annot=True, cmap="coolwarm", ax=ax)
@@ -142,7 +132,7 @@ if numeric_cols:
 for col in categorical_cols[:5]:
     summary_parts.append(f"Top values in '{col}':\n" + df[col].value_counts().head(5).to_string())
 
-if date_cols and numeric_cols:
+if trend is not None:
     summary_parts.append(
         f"Monthly trend of '{numeric_cols[0]}' (last 6 periods):\n" + trend.tail(6).to_string()
     )
@@ -156,9 +146,9 @@ st.subheader("5. AI Business Insights")
 
 if st.button("Generate AI Insights"):
     if not groq_api_key:
-        st.error("Pehle sidebar mein apna Groq API key daalo.")
+        st.error("Please enter your Groq API key in the sidebar first.")
     else:
-        with st.spinner("AI insights generate ho rahe hain..."):
+        with st.spinner("Generating AI insights..."):
             client = Groq(api_key=groq_api_key)
 
             prompt = f"""You are a business data analyst.
@@ -172,7 +162,7 @@ Data Summary:
 """
 
             response = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
             )
 
@@ -180,4 +170,4 @@ Data Summary:
             st.success("Insights ready!")
             st.markdown(ai_text)
 else:
-    st.info("Button dabao upar 'Generate AI Insights' — AI tumhara analysis padh ke insights dega.")
+    st.info("Click 'Generate AI Insights' above — the AI will read your analysis and generate insights.")
