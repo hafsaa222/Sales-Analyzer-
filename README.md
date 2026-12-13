@@ -24,3 +24,6 @@ streamlit run app.py
 ## Notes
 - The API key is entered by the user in the sidebar at runtime — it is never stored in the code, so it's safe to make the GitHub repo public.
 - Works with any CSV: it auto-detects numeric, categorical, and date columns.
+try it 
+
+https://sales-analyzer-summary0.streamlit.app/
